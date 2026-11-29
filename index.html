@@ -1,618 +1,1064 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Умный холодильник</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Умный холодильник</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f4f6f8;
+            color: #1f2937;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+        .app {
+            max-width: 360px;
+            margin: 0 auto;
+            min-height: 100vh;
+            background: #ffffff;
+            padding-bottom: 40px;
+            position: relative;
+        }
+        header {
+            background: linear-gradient(135deg, #85d1b8, #3cc5ca);
+            color: white;
+            padding: 20px 16px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        header h1 { font-size: 20px; font-weight: 600; }
+        header p { font-size: 13px; opacity: 0.9; margin-top: 4px; }
+        .section { padding: 16px; }
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .section-header h2 {
+            font-size: 16px;
+            font-weight: 600;
+            color: #374151;
+        }
+        .collapse-btn {
+            background: #f3f4f6;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #6b7280;
+            transition: all 0.3s;
+        }
+        .collapse-btn:hover { background: #e5e7eb; }
+        .collapse-btn.collapsed { transform: rotate(-90deg); }
 
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: #f4f6f8;
-    color: #1f2937;
-    min-height: 100vh;
-    -webkit-font-smoothing: antialiased;
-  }
+        .close-recipes-btn {
+            background: #f3f4f6;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            font-size: 18px;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            color: #6b7280;
+            transition: background 0.2s;
+        }
+        .close-recipes-btn.visible { display: flex; }
+        .close-recipes-btn:hover { background: #e5e7eb; }
 
-  .app {
-    max-width: 360px;
-    margin: 0 auto;
-    min-height: 100vh;
-    background: #ffffff;
-    padding-bottom: 40px;
-  }
+        .add-form {
+            background: #f9fafb;
+            padding: 16px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .input-wrapper, .date-input-wrapper { position: relative; margin-bottom: 12px; }
+        .date-input-wrapper label {
+            display: block;
+            font-size: 14px;
+            color: #6b7280;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+        .input-wrapper input, .date-input-wrapper input[type="date"] {
+            width: 100%;
+            padding: 14px 16px;
+            font-size: 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            background: white;
+            outline: none;
+            transition: border-color 0.2s;
+            font-family: inherit;
+            color: #1f2937;
+        }
+        .input-wrapper input:focus, .date-input-wrapper input[type="date"]:focus { border-color: #10b981; }
+        .input-wrapper input.error, .date-input-wrapper input[type="date"].error { border-color: #ef4444; }
+        .input-wrapper input.shake, .date-input-wrapper input[type="date"].shake { animation: shake 0.3s; }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+        .input-error { display: none; color: #ef4444; font-size: 13px; margin-top: 6px; }
+        .input-error.visible { display: block; }
+        
+        .add-btn {
+            width: 100%;
+            padding: 14px;
+            font-size: 16px;
+            font-weight: 600;
+            background: #10b981;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            min-height: 48px;
+            margin-top: 12px;
+            transition: all 0.15s;
+        }
+        .add-btn:hover { background: #059669; }
+        .add-btn:active { transform: scale(0.98); }
 
-  header {
-    background: linear-gradient(135deg, #85d1b8, #3cc5ca);
-    color: white;
-    padding: 20px 16px;
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-  }
-  header h1 { font-size: 20px; font-weight: 600; }
-  header p { font-size: 13px; opacity: 0.9; margin-top: 4px; }
+        /* 🆕 Стили для секции исключений */
+        .exclusions-form {
+            background: #fff1f2;
+            padding: 16px;
+            border-bottom: 1px solid #fecaca;
+        }
+        .exclusions-form label {
+            display: block;
+            font-size: 14px;
+            color: #991b1b;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        .exclusions-form input {
+            width: 100%;
+            padding: 12px 14px;
+            font-size: 14px;
+            border: 1.5px solid #fecaca;
+            border-radius: 10px;
+            background: white;
+            outline: none;
+            transition: border-color 0.2s;
+            color: #1f2937;
+        }
+        .exclusions-form input:focus { border-color: #ef4444; }
+        .excluded-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 10px;
+        }
+        .excluded-tag {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 500;
+        }
+        .excluded-tag span {
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 16px;
+            line-height: 1;
+        }
+        .excluded-tag span:hover { color: #dc2626; }
 
-  .section { padding: 16px; }
-  .section h2 {
-    font-size: 16px;
-    font-weight: 600;
-    margin-bottom: 12px;
-    color: #374151;
-  }
+        .product-list { display: flex; flex-direction: column; gap: 8px; }
+        .product-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 16px;
+            background: white;
+            border-radius: 10px;
+            border-left: 5px solid #d1d5db;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            transition: transform 0.2s, opacity 0.3s;
+        }
+        .product-card:active { transform: scale(0.98); }
+        .product-card.status-green { border-left-color: #10b981; }
+        .product-card.status-yellow { border-left-color: #f59e0b; background: #fffbeb; }
+        .product-card.status-red { border-left-color: #ef4444; background: #fef2f2; }
+        .product-info { flex: 1; margin-right: 12px; }
+        .product-name { font-size: 16px; font-weight: 500; color: #111827; margin-bottom: 2px; }
+        .product-date { font-size: 13px; color: #6b7280; font-weight: 500; }
+        
+        .card-actions { display: flex; gap: 6px; }
+        .icon-btn {
+            background: #f3f4f6;
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+        .icon-btn:hover { background: #e5e7eb; }
+        .icon-btn.delete-btn { color: #ef4444; }
+        .icon-btn.delete-btn:hover { background: #fee2e2; }
 
-  /* Форма добавления */
-  .add-form {
-    background: #f9fafb;
-    padding: 16px;
-    border-bottom: 1px solid #e5e7eb;
-  }
-  .input-wrapper { position: relative; margin-bottom: 12px; }
-  .input-wrapper input {
-    width: 100%;
-    padding: 14px 16px;
-    font-size: 16px;
-    border: 2px solid #e5e7eb;
-    border-radius: 10px;
-    background: white;
-    outline: none;
-    transition: border-color 0.2s;
-  }
-  .input-wrapper input:focus { border-color: #10b981; }
-  .input-wrapper input.error { border-color: #ef4444; }
-  .input-wrapper input.shake { animation: shake 0.3s; }
-  .input-error {
-    display: none;
-    color: #ef4444;
-    font-size: 13px;
-    margin-top: 6px;
-  }
-  .input-error.visible { display: block; }
+        .recipes-list { 
+            display: flex; 
+            flex-direction: column; 
+            gap: 12px;
+            transition: max-height 0.3s ease, opacity 0.3s ease;
+            overflow: hidden;
+        }
+        .recipes-list.collapsed {
+            max-height: 0 !important;
+            opacity: 0;
+            margin-top: 0;
+        }
+        .recipe-card {
+            position: relative;
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .recipe-badge {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: #10b981;
+            color: white;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 4px 8px;
+            border-radius: 12px;
+        }
+        .recipe-card h3 { font-size: 16px; font-weight: 600; margin-bottom: 6px; padding-right: 80px; }
+        .recipe-time { font-size: 13px; color: #6b7280; margin-bottom: 10px; }
+        .recipe-ingredients { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+        .recipe-ingredients li {
+            font-size: 13px;
+            padding: 4px 10px;
+            border-radius: 12px;
+            background: #f3f4f6;
+            color: #6b7280;
+        }
+        .recipe-ingredients li.available {
+            background: #d1fae5;
+            color: #065f46;
+            text-decoration: line-through;
+        }
+        .empty-state { text-align: center; padding: 40px 24px; color: #6b7280; }
+        .empty-icon { font-size: 48px; margin-bottom: 12px; }
+        
+        .top-notification {
+            position: fixed;
+            top: 0;
+            left: 50%;
+            transform: translate(-50%, -150%);
+            width: 100%;
+            max-width: 360px;
+            background: white;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+            border-radius: 0 0 20px 20px;
+            z-index: 100;
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            padding: 20px;
+            text-align: center;
+        }
+        .top-notification.visible { transform: translate(-50%, 0); }
+        .sheet-handle {
+            width: 40px;
+            height: 4px;
+            background: #e5e7eb;
+            border-radius: 2px;
+            margin: 0 auto 16px;
+        }
+        .sheet-icon { font-size: 40px; margin-bottom: 8px; display: block; }
+        .top-notification h2 { font-size: 20px; font-weight: 700; margin-bottom: 6px; color: #111827; }
+        .top-notification p { font-size: 14px; color: #6b7280; margin-bottom: 20px; line-height: 1.4; }
+        
+        .sheet-actions {
+            display: flex;
+            flex-direction: row;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .btn {
+            flex: 1;
+            padding: 12px 8px;
+            font-size: 14px;
+            font-weight: 600;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            min-height: 48px;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .btn:active { transform: scale(0.96); }
+        .btn-success { background: #10b981; color: white; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3); }
+        .btn-success:hover { background: #059669; }
+        .btn-danger { background: #fef2f2; color: #ef4444; border: 1.5px solid #fecaca; }
+        .btn-danger:hover { background: #fee2e2; }
+        .btn-snooze { background: #eff6ff; color: #2563eb; border: 1.5px solid #bfdbfe; }
+        .btn-snooze:hover { background: #dbeafe; }
+        .btn-recipe { background: #f0fdf4; color: #16a34a; border: 1.5px solid #bbf7d0; }
+        .btn-recipe:hover { background: #dcfce7; }
 
-  @keyframes shake {
-    0%, 100% { transform: translateX(0); }
-    25% { transform: translateX(-6px); }
-    75% { transform: translateX(6px); }
-  }
+        .hidden { display: none !important; }
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.3);
+            backdrop-filter: blur(2px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            z-index: 99;
+        }
+        .overlay.visible { opacity: 1; pointer-events: auto; }
+        
+        .section-highlight { animation: highlightPulse 1.5s ease; }
+        @keyframes highlightPulse {
+            0%, 100% { background: transparent; }
+            50% { background: #ecfdf5; border-radius: 12px; }
+        }
 
-  .quick-buttons {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-  .quick-btn {
-    padding: 12px;
-    font-size: 14px;
-    font-weight: 500;
-    background: white;
-    border: 2px solid #10b981;
-    color: #059669;
-    border-radius: 10px;
-    cursor: pointer;
-    min-height: 44px;
-    transition: all 0.15s;
-  }
-  .quick-btn:hover { background: #ecfdf5; }
-  .quick-btn:active { transform: scale(0.97); }
-
-  /* Список продуктов */
-  .product-list { display: flex; flex-direction: column; gap: 8px; }
-  .product-card {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 14px 16px;
-    background: white;
-    border-radius: 10px;
-    border-left: 5px solid #d1d5db;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-  }
-  .product-card.status-green { border-left-color: #10b981; }
-  .product-card.status-yellow { border-left-color: #f59e0b; background: #fffbeb; }
-  .product-card.status-red { border-left-color: #ef4444; background: #fef2f2; }
-
-  .product-name {
-    font-size: 16px;
-    font-weight: 500;
-    color: #111827;
-    flex: 1;
-    margin-right: 12px;
-  }
-  .product-date {
-    font-size: 13px;
-    color: #6b7280;
-    white-space: nowrap;
-  }
-
-  /* Рецепты */
-  .recipes-list { display: flex; flex-direction: column; gap: 12px; }
-  .recipe-card {
-    position: relative;
-    background: white;
-    border: 1px solid #e5e7eb;
-    border-radius: 12px;
-    padding: 16px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-  }
-  .recipe-badge {
-    position: absolute;
-    top: 12px;
-    right: 12px;
-    background: #10b981;
-    color: white;
-    font-size: 11px;
-    font-weight: 600;
-    padding: 4px 8px;
-    border-radius: 12px;
-  }
-  .recipe-card h3 {
-    font-size: 16px;
-    font-weight: 600;
-    margin-bottom: 6px;
-    padding-right: 80px;
-  }
-  .recipe-time {
-    font-size: 13px;
-    color: #6b7280;
-    margin-bottom: 10px;
-  }
-  .recipe-ingredients {
-    list-style: none;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .recipe-ingredients li {
-    font-size: 13px;
-    padding: 4px 10px;
-    border-radius: 12px;
-    background: #f3f4f6;
-    color: #6b7280;
-  }
-  .recipe-ingredients li.available {
-    background: #d1fae5;
-    color: #065f46;
-    text-decoration: line-through;
-  }
-
-  /* Пустое состояние */
-  .empty-state {
-    text-align: center;
-    padding: 60px 24px;
-    color: #6b7280;
-  }
-  .empty-icon { font-size: 64px; margin-bottom: 16px; }
-  .empty-state p { font-size: 15px; line-height: 1.5; }
-
-  /* Bottom Sheet */
-  .bottom-sheet {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    background: white;
-    border-radius: 20px 20px 0 0;
-    box-shadow: 0 -4px 24px rgba(0,0,0,0.18);
-    transform: translateY(100%);
-    transition: transform 0.3s ease;
-    z-index: 100;
-    pointer-events: none;
-  }
-  .bottom-sheet.visible {
-    transform: translateY(0);
-    pointer-events: auto;
-  }
-  .sheet-handle {
-    width: 40px;
-    height: 4px;
-    background: #d1d5db;
-    border-radius: 2px;
-    margin: 12px auto 0;
-  }
-  .sheet-content { padding: 20px; }
-  .sheet-content h2 {
-    font-size: 22px;
-    font-weight: 600;
-    margin-bottom: 6px;
-  }
-  .sheet-content p {
-    font-size: 14px;
-    color: #6b7280;
-    margin-bottom: 20px;
-  }
-  .sheet-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .btn {
-    padding: 14px;
-    font-size: 16px;
-    font-weight: 600;
-    border: none;
-    border-radius: 12px;
-    cursor: pointer;
-    min-height: 48px;
-    transition: opacity 0.15s;
-  }
-  .btn:active { opacity: 0.8; }
-  .btn-success { background: #10b981; color: white; }
-  .btn-danger { background: #ef4444; color: white; }
-
-  .hidden { display: none !important; }
-
-  .overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.4);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.3s;
-    z-index: 99;
-  }
-  .overlay.visible { opacity: 1; pointer-events: auto; }
-</style>
+        .confirm-modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.9);
+            width: calc(100% - 48px);
+            max-width: 320px;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+            z-index: 101;
+            padding: 24px;
+            text-align: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .confirm-modal.visible {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translate(-50%, -50%) scale(1);
+        }
+        .confirm-modal-icon { font-size: 48px; margin-bottom: 12px; }
+        .confirm-modal h3 { font-size: 18px; font-weight: 700; margin-bottom: 8px; color: #111827; }
+        .confirm-modal p { font-size: 14px; color: #6b7280; margin-bottom: 20px; line-height: 1.4; }
+        .confirm-modal-actions { display: flex; gap: 10px; }
+        .btn-secondary {
+            flex: 1;
+            padding: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            background: #f3f4f6;
+            color: #374151;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            min-height: 44px;
+            transition: background 0.2s;
+        }
+        .btn-secondary:hover { background: #e5e7eb; }
+        .btn-confirm-delete {
+            flex: 1;
+            padding: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            background: #ef4444;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            min-height: 44px;
+            transition: background 0.2s;
+        }
+        .btn-confirm-delete:hover { background: #dc2626; }
+    </style>
 </head>
 <body>
-<div class="app">
-  <header>
-    <h1>🧊 Умный холодильник</h1>
-    <p id="header-subtitle">Следи за сроками — не выбрасывай еду</p>
-  </header>
+    <div class="app">
+        <header>
+            <h1>🧊 Умный холодильник</h1>
+            <p id="header-subtitle">Следи за сроками — не выбрасывай еду</p>
+        </header>
 
-  <div class="add-form">
-    <div class="input-wrapper">
-      <input type="text" id="product-name" placeholder="Название продукта (например, Молоко)" maxlength="60">
-      <div class="input-error" id="input-error">Пожалуйста, введите название продукта</div>
+        <div class="add-form">
+            <div class="input-wrapper">
+                <input type="text" id="product-name" placeholder="Название продукта в единств. числе" maxlength="60">
+                <div class="input-error" id="input-error">Пожалуйста, введите название продукта</div>
+            </div>
+            <div class="date-input-wrapper">
+                <label for="expiry-date">Срок годности:</label>
+                <input type="date" id="expiry-date">
+                <div class="input-error" id="date-error">Пожалуйста, выберите дату</div>
+            </div>
+            <button class="add-btn" id="add-product-btn">Добавить продукт</button>
+        </div>
+
+        <!-- 🆕 СЕКЦИЯ ИСКЛЮЧЕНИЙ -->
+        <div class="exclusions-form">
+            <label for="excluded-input">🚫 Исключить из рецептов (аллергия, нелюбимые продукты):</label>
+            <input type="text" id="excluded-input" placeholder="Например: грибы, орехи, лук">
+            <div id="excluded-tags" class="excluded-tags"></div>
+        </div>
+
+        <section class="section hidden" id="recipes-section">
+            <div class="section-header">
+                <h2 id="recipes-title">🍳 Что приготовить сейчас</h2>
+                <div style="display: flex; gap: 6px;">
+                    <button class="close-recipes-btn" id="close-recipes-btn" title="Показать все рецепты">✕</button>
+                    <button class="collapse-btn" id="collapse-recipes-btn" title="Свернуть/развернуть">▼</button>
+                </div>
+            </div>
+            <div class="recipes-list" id="recipes-list"></div>
+        </section>
+
+        <section class="section">
+            <h2>📦 В холодильнике</h2>
+            <div class="product-list" id="product-list"></div>
+            <div class="empty-state hidden" id="empty-state">
+                <div class="empty-icon">🍽️</div>
+                <p>Список пуст. Добавьте первый продукт, чтобы ничего не испортилось!</p>
+            </div>
+        </section>
     </div>
-    <div class="quick-buttons">
-      <button class="quick-btn" data-days="1">Завтра</button>
-      <button class="quick-btn" data-days="3">Через 3 дня</button>
-      <button class="quick-btn" data-days="7">Через неделю</button>
-      <button class="quick-btn" data-days="30">Через месяц</button>
+
+    <div class="overlay" id="overlay"></div>
+    <div class="top-notification" id="notification-banner">
+        <div class="sheet-handle"></div>
+        <span class="sheet-icon" id="notification-icon">⏰</span>
+        <h2 id="notification-title"></h2>
+        <p id="notification-subtitle"></p>
+        <div class="sheet-actions" id="notification-actions"></div>
     </div>
-  </div>
 
-  <section class="section hidden" id="recipes-section">
-    <h2>🍳 Что приготовить сейчас</h2>
-    <div class="recipes-list" id="recipes-list"></div>
-  </section>
-
-  <section class="section">
-    <h2>📦 В холодильнике</h2>
-    <div class="product-list" id="product-list"></div>
-    <div class="empty-state hidden" id="empty-state">
-      <div class="empty-icon">🍽️</div>
-      <p>Список пуст. Добавьте первый продукт, чтобы ничего не испортилось!</p>
+    <div class="overlay" id="delete-overlay" style="z-index: 100;"></div>
+    <div class="confirm-modal" id="delete-modal">
+        <div class="confirm-modal-icon">🗑️</div>
+        <h3>Удалить продукт?</h3>
+        <p id="delete-modal-text">Продукт будет удалён из холодильника. Это действие нельзя отменить.</p>
+        <div class="confirm-modal-actions">
+            <button class="btn-secondary" id="cancel-delete-btn">Отмена</button>
+            <button class="btn-confirm-delete" id="confirm-delete-btn">Удалить</button>
+        </div>
     </div>
-  </section>
-</div>
 
-<div class="overlay" id="overlay"></div>
-<div class="bottom-sheet" id="notification-sheet">
-  <div class="sheet-handle"></div>
-  <div class="sheet-content">
-    <h2 id="notification-title"></h2>
-    <p id="notification-subtitle"></p>
-    <div class="sheet-actions">
-      <button class="btn btn-success" id="btn-consumed">✓ Съел</button>
-      <button class="btn btn-danger" id="btn-discarded">🗑 Выбросил</button>
-    </div>
-  </div>
-</div>
+    <script>
+        const STORAGE_KEY = 'smart-fridge-products';
+        const RECIPES_COLLAPSED_KEY = 'smart-fridge-recipes-collapsed';
+        const EXCLUSIONS_KEY = 'smart-fridge-exclusions'; // 🆕 Ключ для исключений
+        
+        const FALLBACK_RECIPES = [
+            { id: 1, name: "Сырники", time: 25, ingredients: ["творог", "яйцо", "мука", "сахар"] },
+            { id: 2, name: "Овсянка на молоке", time: 10, ingredients: ["овсянка", "молоко", "сахар"] },
+            { id: 3, name: "Блины", time: 30, ingredients: ["молоко", "яйцо", "мука", "сахар", "масло"] },
+            { id: 4, name: "Омлет", time: 10, ingredients: ["яйцо", "молоко", "соль"] },
+            { id: 5, name: "Греческий салат", time: 15, ingredients: ["огурец", "помидор", "перец", "сыр", "масло"] },
+            { id: 6, name: "Бутерброды с сыром", time: 5, ingredients: ["хлеб", "сыр", "масло"] },
+            { id: 7, name: "Яичница", time: 7, ingredients: ["яйцо", "масло", "соль"] },
+            { id: 8, name: "Фруктовый салат", time: 10, ingredients: ["яблоко", "банан", "йогурт"] }
+        ];
 
-<script>
-  const STORAGE_KEY = 'smart-fridge-products';
+        let products = [];
+        let recipes = [];
+        let notificationQueue = [];
+        let isShowingSpecificRecipes = false;
+        let currentRecipeProductName = null;
+        let productToDelete = null;
+        let excludedIngredients = []; // 🆕 Массив исключенных продуктов
 
-  // Встроенные рецепты как фолбэк, если recipes.json недоступен (file://)
-  const FALLBACK_RECIPES = [
-    { id: 1, name: "Сырники", time: 25, ingredients: ["творог", "яйцо", "мука", "сахар"] },
-    { id: 2, name: "Овсянка на молоке", time: 10, ingredients: ["овсянка", "молоко", "сахар"] },
-    { id: 3, name: "Блины", time: 30, ingredients: ["молоко", "яйцо", "мука", "сахар", "масло"] },
-    { id: 4, name: "Омлет", time: 10, ingredients: ["яйцо", "молоко", "соль"] },
-    { id: 5, name: "Греческий салат", time: 15, ingredients: ["огурец", "помидор", "перец", "сыр", "масло"] },
-    { id: 6, name: "Бутерброды с сыром", time: 5, ingredients: ["хлеб", "сыр", "масло"] },
-    { id: 7, name: "Яичница", time: 7, ingredients: ["яйцо", "масло", "соль"] },
-    { id: 8, name: "Фруктовый салат", time: 10, ingredients: ["яблоко", "банан", "йогурт"] }
-  ];
+        function loadProducts() {
+            try {
+                const data = localStorage.getItem(STORAGE_KEY);
+                products = data ? JSON.parse(data) : [];
+            } catch (e) { products = []; }
+        }
 
-  let products = [];
-  let recipes = [];
-  let notificationQueue = [];
+        function saveProducts() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
+        }
 
-  // --- Хранилище ---
-  function loadProducts() {
-    try {
-      const data = localStorage.getItem(STORAGE_KEY);
-      products = data ? JSON.parse(data) : [];
-    } catch (e) {
-      products = [];
-    }
-  }
+        // 🆕 Загрузка и сохранение исключений
+        function loadExclusions() {
+            try {
+                const data = localStorage.getItem(EXCLUSIONS_KEY);
+                excludedIngredients = data ? JSON.parse(data) : [];
+            } catch (e) { excludedIngredients = []; }
+            renderExcludedTags();
+        }
 
-  function saveProducts() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
-  }
+        function saveExclusions() {
+            localStorage.setItem(EXCLUSIONS_KEY, JSON.stringify(excludedIngredients));
+        }
 
-  // --- Статусы ---
-  function getStatus(expiryDate) {
-    const now = new Date();
-    now.setHours(0, 0, 0, 0);
-    const expiry = new Date(expiryDate);
-    expiry.setHours(0, 0, 0, 0);
-    const diffDays = Math.floor((expiry - now) / (1000 * 60 * 60 * 24));
-    if (diffDays > 3) return 'green';
-    if (diffDays >= 1) return 'yellow';
-    return 'red';
-  }
+        function getStatus(expiryDate) {
+            const now = new Date();
+            now.setHours(0, 0, 0, 0);
+            const expiry = new Date(expiryDate);
+            expiry.setHours(0, 0, 0, 0);
+            const diffDays = Math.floor((expiry - now) / (1000 * 60 * 60 * 24));
+            if (diffDays > 3) return 'green';
+            if (diffDays >= 1) return 'yellow';
+            return 'red';
+        }
 
-  function formatDate(isoString) {
-    const date = new Date(isoString);
-    return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
-  }
+        function formatDate(isoString) {
+            const date = new Date(isoString);
+            const now = new Date();
+            const options = { day: 'numeric', month: 'long' };
+            if (date.getFullYear() !== now.getFullYear()) {
+                options.year = 'numeric';
+            }
+            return date.toLocaleDateString('ru-RU', options);
+        }
 
-  // --- Добавление продукта ---
-  function addProduct(daysToAdd) {
-    const input = document.getElementById('product-name');
-    const errorEl = document.getElementById('input-error');
-    const name = input.value.trim();
+        function addProduct() {
+            const nameInput = document.getElementById('product-name');
+            const dateInput = document.getElementById('expiry-date');
+            const nameErrorEl = document.getElementById('input-error');
+            const dateErrorEl = document.getElementById('date-error');
+            
+            const name = nameInput.value.trim();
+            const dateValue = dateInput.value;
+            let hasError = false;
 
-    if (!name) {
-      input.classList.add('error', 'shake');
-      errorEl.classList.add('visible');
-      setTimeout(() => input.classList.remove('shake'), 300);
-      input.focus();
-      return;
-    }
+            if (!name) {
+                nameInput.classList.add('error', 'shake');
+                nameErrorEl.classList.add('visible');
+                setTimeout(() => nameInput.classList.remove('shake'), 300);
+                hasError = true;
+            } else {
+                nameInput.classList.remove('error');
+                nameErrorEl.classList.remove('visible');
+            }
 
-    const expiryDate = new Date();
-    expiryDate.setDate(expiryDate.getDate() + daysToAdd);
-    expiryDate.setHours(23, 59, 59, 999);
+            if (!dateValue) {
+                dateInput.classList.add('error', 'shake');
+                dateErrorEl.textContent = 'Пожалуйста, выберите дату';
+                dateErrorEl.classList.add('visible');
+                setTimeout(() => dateInput.classList.remove('shake'), 300);
+                hasError = true;
+            } else {
+                const expiryDate = new Date(dateValue + 'T23:59:59');
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                
+                if (expiryDate < today) {
+                    dateInput.classList.add('error', 'shake');
+                    dateErrorEl.textContent = 'Дата не может быть в прошлом';
+                    dateErrorEl.classList.add('visible');
+                    setTimeout(() => dateInput.classList.remove('shake'), 300);
+                    hasError = true;
+                } else {
+                    dateInput.classList.remove('error');
+                    dateErrorEl.classList.remove('visible');
+                }
+            }
 
-    const product = {
-      id: Date.now() + '_' + Math.random().toString(36).slice(2, 8),
-      name: name,
-      expiryDate: expiryDate.toISOString(),
-      status: 'active',
-      addedAt: new Date().toISOString()
-    };
+            if (hasError) return;
 
-    products.push(product);
-    saveProducts();
+            const finalExpiryDate = new Date(dateValue + 'T23:59:59');
+            const product = {
+                id: Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+                name: name,
+                expiryDate: finalExpiryDate.toISOString(),
+                status: 'active',
+                addedAt: new Date().toISOString()
+            };
 
-    input.value = '';
-    input.classList.remove('error');
-    errorEl.classList.remove('visible');
+            products.push(product);
+            saveProducts();
+            nameInput.value = '';
+            dateInput.value = '';
+            render();
+        }
 
-    render();
-  }
+        function renderProductList() {
+            const list = document.getElementById('product-list');
+            const emptyState = document.getElementById('empty-state');
+            list.textContent = '';
 
-  // --- Рендер списка продуктов ---
-  function renderProductList() {
-    const list = document.getElementById('product-list');
-    const emptyState = document.getElementById('empty-state');
-    list.textContent = '';
+            const activeProducts = products
+                .filter(p => p.status === 'active')
+                .sort((a, b) => new Date(a.expiryDate) - new Date(b.expiryDate));
 
-    const activeProducts = products
-      .filter(p => p.status === 'active')
-      .sort((a, b) => new Date(a.expiryDate) - new Date(b.expiryDate));
+            if (activeProducts.length === 0) {
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                activeProducts.forEach(product => {
+                    list.appendChild(createProductCard(product));
+                });
+            }
+        }
 
-    if (activeProducts.length === 0) {
-      emptyState.classList.remove('hidden');
-    } else {
-      emptyState.classList.add('hidden');
-      activeProducts.forEach(product => {
-        list.appendChild(createProductCard(product));
-      });
-    }
-  }
+        function createProductCard(product) {
+            const card = document.createElement('div');
+            card.className = 'product-card status-' + getStatus(product.expiryDate);
+            
+            const infoDiv = document.createElement('div');
+            infoDiv.className = 'product-info';
+            
+            const nameEl = document.createElement('div');
+            nameEl.className = 'product-name';
+            nameEl.textContent = product.name;
+            
+            const dateEl = document.createElement('div');
+            dateEl.className = 'product-date';
+            dateEl.textContent = formatDate(product.expiryDate);
+            
+            infoDiv.appendChild(nameEl);
+            infoDiv.appendChild(dateEl);
+            
+            const actionsDiv = document.createElement('div');
+            actionsDiv.className = 'card-actions';
+            
+            const recipeBtn = document.createElement('button');
+            recipeBtn.className = 'icon-btn';
+            recipeBtn.textContent = '🍳';
+            recipeBtn.title = 'Найти рецепты с этим продуктом';
+            recipeBtn.onclick = (e) => {
+                e.stopPropagation();
+                showRecipesForProduct(product.name);
+            };
+            
+            const deleteBtn = document.createElement('button');
+            deleteBtn.className = 'icon-btn delete-btn';
+            deleteBtn.textContent = '✕';
+            deleteBtn.title = 'Удалить продукт';
+            deleteBtn.onclick = (e) => {
+                e.stopPropagation();
+                openDeleteModal(product.id, product.name);
+            };
+            
+            actionsDiv.appendChild(recipeBtn);
+            actionsDiv.appendChild(deleteBtn);
+            
+            card.appendChild(infoDiv);
+            card.appendChild(actionsDiv);
+            return card;
+        }
 
-  function createProductCard(product) {
-    const card = document.createElement('div');
-    card.className = 'product-card status-' + getStatus(product.expiryDate);
+        function openDeleteModal(productId, productName) {
+            productToDelete = productId;
+            document.getElementById('delete-modal-text').textContent = 
+                `Продукт «${productName}» будет удалён из холодильника. Это действие нельзя отменить.`;
+            document.getElementById('delete-modal').classList.add('visible');
+            document.getElementById('delete-overlay').classList.add('visible');
+        }
 
-    const nameEl = document.createElement('div');
-    nameEl.className = 'product-name';
-    nameEl.textContent = product.name;
+        function closeDeleteModal() {
+            document.getElementById('delete-modal').classList.remove('visible');
+            document.getElementById('delete-overlay').classList.remove('visible');
+            productToDelete = null;
+        }
 
-    const dateEl = document.createElement('div');
-    dateEl.className = 'product-date';
-    dateEl.textContent = formatDate(product.expiryDate);
+        function confirmDelete() {
+            if (!productToDelete) return;
+            
+            const deletedProduct = products.find(p => p.id === productToDelete);
+            const deletedProductName = deletedProduct ? deletedProduct.name : null;
+            
+            products = products.filter(p => p.id !== productToDelete);
+            saveProducts();
+            
+            notificationQueue = notificationQueue.filter(p => p.id !== productToDelete);
+            
+            if (isShowingSpecificRecipes && currentRecipeProductName && deletedProductName) {
+                const target = currentRecipeProductName.toLowerCase().trim();
+                const deleted = deletedProductName.toLowerCase().trim();
+                if (target === deleted || target.includes(deleted) || deleted.includes(target)) {
+                    resetRecipesView();
+                }
+            }
+            
+            closeDeleteModal();
+            render();
+        }
 
-    card.appendChild(nameEl);
-    card.appendChild(dateEl);
-    return card;
-  }
+        async function loadRecipes() {
+            try {
+                const response = await fetch('recipes.json');
+                if (!response.ok) throw new Error('Failed to load');
+                recipes = await response.json();
+            } catch (e) {
+                recipes = FALLBACK_RECIPES;
+            }
+            renderRecipes();
+        }
 
-  // --- Рецепты ---
-  async function loadRecipes() {
-    try {
-      const response = await fetch('recipes.json');
-      if (!response.ok) throw new Error('Failed to load');
-      recipes = await response.json();
-    } catch (e) {
-      recipes = FALLBACK_RECIPES;
-    }
-    renderRecipes();
-  }
+        // 🆕 Функция проверки: содержит ли рецепт запрещенные ингредиенты
+        function isRecipeExcluded(recipeIngredients) {
+            if (excludedIngredients.length === 0) return false;
+            
+            return recipeIngredients.some(ing => {
+                const ingLower = ing.toLowerCase().trim();
+                return excludedIngredients.some(excluded => 
+                    ingLower.includes(excluded) || excluded.includes(ingLower)
+                );
+            });
+        }
 
-  function getAvailableIngredientsSet() {
-    const set = new Set();
-    products
-      .filter(p => p.status === 'active')
-      .filter(p => {
-        const s = getStatus(p.expiryDate);
-        return s === 'green' || s === 'yellow';
-      })
-      .forEach(p => set.add(p.name.toLowerCase().trim()));
-    return set;
-  }
+        function findRecipesByIngredient(targetIngredient) {
+            const target = targetIngredient.toLowerCase().trim();
+            return recipes.filter(recipe => {
+                const hasTarget = recipe.ingredients.some(ing => {
+                    const ingLower = ing.toLowerCase().trim();
+                    return ingLower.includes(target) || target.includes(ingLower);
+                });
+                
+                // 🆕 Фильтруем: должен содержать целевой ингредиент И НЕ содержать исключенные
+                return hasTarget && !isRecipeExcluded(recipe.ingredients);
+            });
+        }
 
-  function renderRecipes() {
-    const section = document.getElementById('recipes-section');
-    const list = document.getElementById('recipes-list');
-    list.textContent = '';
+        function showRecipesForProduct(productName) {
+            const matchedRecipes = findRecipesByIngredient(productName);
+            isShowingSpecificRecipes = true;
+            currentRecipeProductName = productName;
+            
+            document.getElementById('close-recipes-btn').classList.add('visible');
+            
+            const recipesList = document.getElementById('recipes-list');
+            if (recipesList.classList.contains('collapsed')) {
+                toggleRecipesCollapse();
+            }
+            
+            renderSpecificRecipes(matchedRecipes, `Рецепты с продуктом: "${productName}"`);
+            
+            const section = document.getElementById('recipes-section');
+            section.classList.remove('hidden');
+            section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            section.classList.add('section-highlight');
+            setTimeout(() => section.classList.remove('section-highlight'), 1500);
+            
+            closeNotification();
+        }
 
-    const available = getAvailableIngredientsSet();
-    if (available.size === 0) {
-      section.classList.add('hidden');
-      return;
-    }
+        function resetRecipesView() {
+            isShowingSpecificRecipes = false;
+            currentRecipeProductName = null;
+            document.getElementById('close-recipes-btn').classList.remove('visible');
+            renderRecipes();
+        }
 
-    const matchedRecipes = recipes
-      .map(recipe => {
-        const total = recipe.ingredients.length;
-        if (total === 0) return null;
-        const matched = recipe.ingredients.filter(ing =>
-          available.has(ing.toLowerCase().trim())
-        ).length;
-        const percent = matched / total;
-        return { recipe, matched, total, percent };
-      })
-      .filter(r => r && r.percent >= 0.7)
-      .sort((a, b) => b.percent - a.percent)
-      .slice(0, 5);
+        function renderSpecificRecipes(matchedRecipes, customTitle) {
+            const section = document.getElementById('recipes-section');
+            const list = document.getElementById('recipes-list');
+            const titleEl = document.getElementById('recipes-title');
+            
+            list.textContent = '';
+            titleEl.textContent = customTitle;
 
-    if (matchedRecipes.length === 0) {
-      section.classList.add('hidden');
-      return;
-    }
+            if (matchedRecipes.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">🚫</div>
+                        <p>Рецепты с этим продуктом найдены, но они содержат исключенные ингредиенты.<br>Попробуйте изменить список исключений.</p>
+                    </div>
+                `;
+                return;
+            }
 
-    section.classList.remove('hidden');
-    matchedRecipes.forEach(({ recipe, matched, total, percent }) => {
-      list.appendChild(createRecipeCard(recipe, matched, total, percent));
-    });
-  }
+            const available = new Set();
+            products.filter(p => p.status === 'active').forEach(p => available.add(p.name.toLowerCase().trim()));
 
-  function createRecipeCard(recipe, matched, total, percent) {
-    const available = getAvailableIngredientsSet();
+            matchedRecipes.forEach(recipe => {
+                const card = document.createElement('div');
+                card.className = 'recipe-card';
+                
+                const title = document.createElement('h3');
+                title.textContent = recipe.name;
+                
+                const time = document.createElement('div');
+                time.className = 'recipe-time';
+                time.textContent = '⏱ ' + recipe.time + ' мин';
+                
+                const ingredients = document.createElement('ul');
+                ingredients.className = 'recipe-ingredients';
+                recipe.ingredients.forEach(ing => {
+                    const li = document.createElement('li');
+                    li.textContent = ing;
+                    const isAvailable = Array.from(available).some(avail => 
+                        avail.includes(ing.toLowerCase().trim()) || ing.toLowerCase().trim().includes(avail)
+                    );
+                    if (isAvailable) {
+                        li.classList.add('available');
+                    }
+                    ingredients.appendChild(li);
+                });
+                
+                card.appendChild(title);
+                card.appendChild(time);
+                card.appendChild(ingredients);
+                list.appendChild(card);
+            });
+        }
 
-    const card = document.createElement('div');
-    card.className = 'recipe-card';
+        function renderRecipes() {
+            const available = new Set();
+            products.filter(p => p.status === 'active').forEach(p => available.add(p.name.toLowerCase().trim()));
 
-    const badge = document.createElement('div');
-    badge.className = 'recipe-badge';
-    badge.textContent = 'Доступно на ' + Math.round(percent * 100) + '%';
+            const matchedRecipes = recipes
+                .filter(recipe => !isRecipeExcluded(recipe.ingredients)) // 🆕 Фильтруем исключенные рецепты
+                .map(recipe => {
+                    const total = recipe.ingredients.length;
+                    if (total === 0) return null;
+                    const matched = recipe.ingredients.filter(ing => 
+                        Array.from(available).some(avail => avail.includes(ing.toLowerCase().trim()) || ing.toLowerCase().trim().includes(avail))
+                    ).length;
+                    return { recipe, matched, total, percent: matched / total };
+                }).filter(r => r && r.percent >= 0.7)
+                .sort((a, b) => b.percent - a.percent)
+                .slice(0, 5);
 
-    const title = document.createElement('h3');
-    title.textContent = recipe.name;
+            if (matchedRecipes.length === 0) {
+                document.getElementById('recipes-section').classList.add('hidden');
+                return;
+            }
 
-    const time = document.createElement('div');
-    time.className = 'recipe-time';
-    time.textContent = '⏱ ' + recipe.time + ' мин';
+            document.getElementById('recipes-section').classList.remove('hidden');
+            renderSpecificRecipes(matchedRecipes.map(r => r.recipe), '🍳 Что приготовить сейчас');
+        }
 
-    const ingredients = document.createElement('ul');
-    ingredients.className = 'recipe-ingredients';
+        function rerenderCurrentRecipes() {
+            if (!isShowingSpecificRecipes || !currentRecipeProductName) return;
+            
+            const productStillExists = products.some(p => {
+                const pName = p.name.toLowerCase().trim();
+                const target = currentRecipeProductName.toLowerCase().trim();
+                return pName === target || pName.includes(target) || target.includes(pName);
+            });
+            
+            if (!productStillExists) {
+                resetRecipesView();
+                return;
+            }
+            
+            const matchedRecipes = findRecipesByIngredient(currentRecipeProductName);
+            renderSpecificRecipes(matchedRecipes, `Рецепты с продуктом: "${currentRecipeProductName}"`);
+        }
 
-    recipe.ingredients.forEach(ing => {
-      const li = document.createElement('li');
-      li.textContent = ing;
-      if (available.has(ing.toLowerCase().trim())) {
-        li.classList.add('available');
-      }
-      ingredients.appendChild(li);
-    });
+        // 🆕 Управление тегами исключений
+        function renderExcludedTags() {
+            const container = document.getElementById('excluded-tags');
+            container.innerHTML = '';
+            excludedIngredients.forEach(ing => {
+                const tag = document.createElement('div');
+                tag.className = 'excluded-tag';
+                tag.textContent = ing;
+                
+                const removeBtn = document.createElement('span');
+                removeBtn.textContent = '✕';
+                removeBtn.onclick = () => {
+                    excludedIngredients = excludedIngredients.filter(i => i !== ing);
+                    saveExclusions();
+                    renderExcludedTags();
+                    render(); // Перерисовываем рецепты с новыми правилами
+                };
+                
+                tag.appendChild(removeBtn);
+                container.appendChild(tag);
+            });
+            // Синхронизируем поле ввода с массивом
+            document.getElementById('excluded-input').value = excludedIngredients.join(', ');
+        }
 
-    card.appendChild(badge);
-    card.appendChild(title);
-    card.appendChild(time);
-    card.appendChild(ingredients);
-    return card;
-  }
+        function toggleRecipesCollapse() {
+            const recipesList = document.getElementById('recipes-list');
+            const collapseBtn = document.getElementById('collapse-recipes-btn');
+            const isCollapsed = recipesList.classList.toggle('collapsed');
+            collapseBtn.classList.toggle('collapsed', isCollapsed);
+            localStorage.setItem(RECIPES_COLLAPSED_KEY, isCollapsed ? '1' : '0');
+        }
 
-  // --- Уведомления ---
-  function checkNotifications() {
-    notificationQueue = products
-      .filter(p => p.status === 'active')
-      .filter(p => {
-        const s = getStatus(p.expiryDate);
-        return s === 'yellow' || s === 'red';
-      })
-      .sort((a, b) => new Date(a.expiryDate) - new Date(b.expiryDate));
+        function restoreRecipesCollapseState() {
+            const isCollapsed = localStorage.getItem(RECIPES_COLLAPSED_KEY) === '1';
+            const recipesList = document.getElementById('recipes-list');
+            const collapseBtn = document.getElementById('collapse-recipes-btn');
+            if (isCollapsed) {
+                recipesList.classList.add('collapsed');
+                collapseBtn.classList.add('collapsed');
+            }
+        }
 
-    showNextNotification();
-  }
+        function checkNotifications() {
+            notificationQueue = products
+                .filter(p => p.status === 'active')
+                .filter(p => {
+                    const s = getStatus(p.expiryDate);
+                    return s === 'yellow' || s === 'red';
+                })
+                .sort((a, b) => new Date(a.expiryDate) - new Date(b.expiryDate));
+            showNextNotification();
+        }
 
-  function showNextNotification() {
-    const sheet = document.getElementById('notification-sheet');
-    const overlay = document.getElementById('overlay');
+        function showNextNotification() {
+            const banner = document.getElementById('notification-banner');
+            const overlay = document.getElementById('overlay');
+            const actionsDiv = document.getElementById('notification-actions');
+            
+            if (notificationQueue.length === 0) {
+                closeNotification();
+                return;
+            }
 
-    if (notificationQueue.length === 0) {
-      sheet.classList.remove('visible');
-      overlay.classList.remove('visible');
-      return;
-    }
+            const product = notificationQueue[0];
+            const status = getStatus(product.expiryDate);
+            const isExpired = status === 'red';
+            const statusText = isExpired ? 'Срок истёк!' : 'Срок истекает';
+            const icon = isExpired ? '🚨' : '⏰';
+            
+            document.getElementById('notification-icon').textContent = icon;
+            document.getElementById('notification-title').textContent = product.name;
+            document.getElementById('notification-subtitle').textContent = statusText + '. Дата: ' + formatDate(product.expiryDate);
+            
+            actionsDiv.innerHTML = '';
 
-    const product = notificationQueue[0];
-    const status = getStatus(product.expiryDate);
-    const statusText = status === 'red' ? 'Срок истёк' : 'Срок истекает';
+            const btnConsumed = document.createElement('button');
+            btnConsumed.className = 'btn btn-success';
+            btnConsumed.innerHTML = '<span>✓</span> Съел';
+            btnConsumed.onclick = handleConsumed;
+            actionsDiv.appendChild(btnConsumed);
 
-    document.getElementById('notification-title').textContent = product.name;
-    document.getElementById('notification-subtitle').textContent =
-      statusText + ', ' + formatDate(product.expiryDate);
+            if (!isExpired) {
+                const btnSnooze = document.createElement('button');
+                btnSnooze.className = 'btn btn-snooze';
+                btnSnooze.innerHTML = '<span>⏱</span> Отложить';
+                btnSnooze.onclick = () => snoozeNotification();
+                actionsDiv.appendChild(btnSnooze);
 
-    sheet.classList.add('visible');
-    overlay.classList.add('visible');
-  }
+                const btnRecipe = document.createElement('button');
+                btnRecipe.className = 'btn btn-recipe';
+                btnRecipe.innerHTML = '<span>🍳</span> Рецепты';
+                btnRecipe.onclick = () => showRecipesForProduct(product.name);
+                actionsDiv.appendChild(btnRecipe);
+            } else {
+                const btnDiscarded = document.createElement('button');
+                btnDiscarded.className = 'btn btn-danger';
+                btnDiscarded.innerHTML = '<span>🗑</span> Выбросил';
+                btnDiscarded.onclick = handleDiscarded;
+                actionsDiv.appendChild(btnDiscarded);
+            }
+            
+            banner.classList.add('visible');
+            overlay.classList.add('visible');
+        }
 
-  function handleConsumed() {
-    if (notificationQueue.length === 0) return;
-    const product = notificationQueue.shift();
-    product.status = 'consumed';
-    saveProducts();
-    render();
-    showNextNotification();
-  }
+        function closeNotification() {
+            document.getElementById('notification-banner').classList.remove('visible');
+            document.getElementById('overlay').classList.remove('visible');
+        }
 
-  function handleDiscarded() {
-    if (notificationQueue.length === 0) return;
-    const product = notificationQueue.shift();
-    product.status = 'discarded';
-    saveProducts();
-    render();
-    showNextNotification();
-  }
+        function snoozeNotification() {
+            if (notificationQueue.length === 0) return;
+            notificationQueue.shift();
+            setTimeout(showNextNotification, 300);
+        }
 
-  // --- Общий рендер ---
-  function render() {
-    renderProductList();
-    renderRecipes();
-  }
+        function handleConsumed() {
+            if (notificationQueue.length === 0) return;
+            const product = notificationQueue.shift();
+            product.status = 'consumed';
+            saveProducts();
+            render();
+            setTimeout(showNextNotification, 300);
+        }
 
-  // --- Инициализация ---
-  function setupEventListeners() {
-    document.querySelectorAll('.quick-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const days = parseInt(btn.getAttribute('data-days'), 10);
-        addProduct(days);
-      });
-    });
+        function handleDiscarded() {
+            if (notificationQueue.length === 0) return;
+            const product = notificationQueue.shift();
+            product.status = 'discarded';
+            saveProducts();
+            render();
+            setTimeout(showNextNotification, 300);
+        }
 
-    document.getElementById('product-name').addEventListener('input', () => {
-      const input = document.getElementById('product-name');
-      const errorEl = document.getElementById('input-error');
-      if (input.value.trim()) {
-        input.classList.remove('error');
-        errorEl.classList.remove('visible');
-      }
-    });
+        function render() {
+            renderProductList();
+            if (isShowingSpecificRecipes && currentRecipeProductName) {
+                rerenderCurrentRecipes();
+            } else {
+                renderRecipes();
+            }
+        }
 
-    document.getElementById('btn-consumed').addEventListener('click', handleConsumed);
-    document.getElementById('btn-discarded').addEventListener('click', handleDiscarded);
-  }
+        function setupEventListeners() {
+            document.getElementById('add-product-btn').addEventListener('click', addProduct);
 
-  function init() {
-    loadProducts();
-    setupEventListeners();
-    render();
-    loadRecipes();
-    // Небольшая задержка, чтобы рендер успел отрисоваться перед показом модалки
-    setTimeout(checkNotifications, 400);
-  }
+            document.getElementById('product-name').addEventListener('input', function() {
+                if (this.value.trim()) {
+                    this.classList.remove('error');
+                    document.getElementById('input-error').classList.remove('visible');
+                }
+            });
 
-  document.addEventListener('DOMContentLoaded', init);
-</script>
+            document.getElementById('expiry-date').addEventListener('change', function() {
+                if (this.value) {
+                    this.classList.remove('error');
+                    document.getElementById('date-error').classList.remove('visible');
+                }
+            });
+
+            // 🆕 Обработчик для поля исключений (срабатывает при потере фокуса или нажатии Enter)
+            document.getElementById('excluded-input').addEventListener('change', function() {
+                const values = this.value.split(',')
+                    .map(v => v.trim().toLowerCase())
+                    .filter(v => v.length > 0);
+                
+                // Убираем дубликаты и сохраняем
+                excludedIngredients = [...new Set(values)];
+                saveExclusions();
+                renderExcludedTags();
+                render(); // Мгновенно обновляем список рецептов
+            });
+
+            document.getElementById('overlay').addEventListener('click', closeNotification);
+            document.getElementById('close-recipes-btn').addEventListener('click', resetRecipesView);
+            document.getElementById('collapse-recipes-btn').addEventListener('click', toggleRecipesCollapse);
+            
+            document.getElementById('cancel-delete-btn').addEventListener('click', closeDeleteModal);
+            document.getElementById('confirm-delete-btn').addEventListener('click', confirmDelete);
+            document.getElementById('delete-overlay').addEventListener('click', closeDeleteModal);
+        }
+
+        function init() {
+            loadProducts();
+            loadExclusions(); // 🆕 Загружаем исключения при старте
+            setupEventListeners();
+            render();
+            loadRecipes();
+            restoreRecipesCollapseState();
+            setTimeout(checkNotifications, 500);
+        }
+
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
 </body>
 </html>
