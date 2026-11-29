@@ -399,6 +399,15 @@
             transition: background 0.2s;
         }
         .btn-confirm-delete:hover { background: #dc2626; }
+
+        .recipe-card.expired-warning {
+            border: 1.5px solid #fecaca;
+            background: #fff5f5;
+            text-align: center;
+        }
+        .expired-warning h3 { color: #991b1b; }
+        .expired-warning .recipe-time { color: #6b7280; }
+        .icon-btn.disabled { opacity: 0.45; }
     </style>
 </head>
 <body>
@@ -642,7 +651,13 @@
             const recipeBtn = document.createElement('button');
             recipeBtn.className = 'icon-btn';
             recipeBtn.textContent = '🍳';
-            recipeBtn.title = 'Найти рецепты с этим продуктом';
+            if (getStatus(product.expiryDate) === 'red') {
+                recipeBtn.classList.add('disabled');
+                recipeBtn.title = 'Продукт испорчен — рецепты недоступны';
+            } else {
+                recipeBtn.title = 'Найти рецепты с этим продуктом';
+            }
+            
             recipeBtn.onclick = (e) => {
                 e.stopPropagation();
                 showRecipesForProduct(product.name);
@@ -738,7 +753,40 @@
             });
         }
 
+        // 🛠 Считает рецепты с продуктом БЕЗ учёта исключений
+        function countRecipesWithIngredient(targetIngredient) {
+            const target = targetIngredient.toLowerCase().trim();
+            return recipes.filter(recipe =>
+                recipe.ingredients.some(ing => {
+                    const ingLower = ing.toLowerCase().trim();
+                    return ingLower.includes(target) || target.includes(ingLower);
+                })
+            ).length;
+        }
+
+        // 🛠 Проверка: находится ли сам продукт в списке исключений
+        function isIngredientExcluded(name) {
+            const lower = name.toLowerCase().trim();
+            return excludedIngredients.some(ex =>
+                lower.includes(ex) || ex.includes(lower)
+            );
+        }
+
+        // 🛠 Определяем причину пустого результата
+        function getEmptyReason(productName) {
+            if (isIngredientExcluded(productName)) return 'self';
+            if (countRecipesWithIngredient(productName) > 0) return 'excluded';
+            return 'none';
+        }
+
         function showRecipesForProduct(productName) {
+            const product = products.find(p => p.name.toLowerCase().trim() === productName.toLowerCase().trim());
+            
+            // Если продукт испорчен — ничего не делаем
+            if (product && getStatus(product.expiryDate) === 'red') {
+                return;
+            }
+            
             const matchedRecipes = findRecipesByIngredient(productName);
             isShowingSpecificRecipes = true;
             currentRecipeProductName = productName;
@@ -750,7 +798,11 @@
                 toggleRecipesCollapse();
             }
             
-            renderSpecificRecipes(matchedRecipes, `Рецепты с продуктом: "${productName}"`);
+            renderSpecificRecipes(
+                matchedRecipes,
+                `Рецепты с продуктом: "${productName}"`,
+                getEmptyReason(productName)
+            );
             
             const section = document.getElementById('recipes-section');
             section.classList.remove('hidden');
@@ -768,52 +820,62 @@
             renderRecipes();
         }
 
-        function renderSpecificRecipes(matchedRecipes, customTitle) {
-            const section = document.getElementById('recipes-section');
+        function renderSpecificRecipes(matchedRecipes, customTitle, emptyReason = 'none') {
             const list = document.getElementById('recipes-list');
             const titleEl = document.getElementById('recipes-title');
-            
+
             list.textContent = '';
             titleEl.textContent = customTitle;
 
             if (matchedRecipes.length === 0) {
+                let icon, message;
+                if (emptyReason === 'self') {
+                    icon = '🚫';
+                    message = `Продукт «${currentRecipeProductName || ''}» добавлен в список исключений.<br>Рецепты с ним не рекомендуются. Чтобы увидеть рецепты, удалите его из исключений.`;
+                } else if (emptyReason === 'excluded') {
+                    icon = '🚫';
+                    message = `Рецепты с этим продуктом найдены, но они содержат исключенные ингредиенты.<br>Попробуйте изменить список исключений.`;
+                } else {
+                    icon = '🔍';
+                    message = `Рецепты с продуктом «${currentRecipeProductName || ''}» не найдены.<br>Попробуйте добавить другие продукты.`;
+                }
                 list.innerHTML = `
                     <div class="empty-state">
-                        <div class="empty-icon">🚫</div>
-                        <p>Рецепты с этим продуктом найдены, но они содержат исключенные ингредиенты.<br>Попробуйте изменить список исключений.</p>
+                        <div class="empty-icon">${icon}</div>
+                        <p>${message}</p>
                     </div>
                 `;
                 return;
             }
 
             const available = new Set();
-            products.filter(p => p.status === 'active').forEach(p => available.add(p.name.toLowerCase().trim()));
+            products
+                .filter(p => p.status === 'active' && getStatus(p.expiryDate) !== 'red')
+                .forEach(p => available.add(p.name.toLowerCase().trim()));
 
             matchedRecipes.forEach(recipe => {
                 const card = document.createElement('div');
                 card.className = 'recipe-card';
-                
+
                 const title = document.createElement('h3');
                 title.textContent = recipe.name;
-                
+
                 const time = document.createElement('div');
                 time.className = 'recipe-time';
                 time.textContent = '⏱ ' + recipe.time + ' мин';
-                
+
                 const ingredients = document.createElement('ul');
                 ingredients.className = 'recipe-ingredients';
                 recipe.ingredients.forEach(ing => {
                     const li = document.createElement('li');
                     li.textContent = ing;
-                    const isAvailable = Array.from(available).some(avail => 
+                    const isAvailable = Array.from(available).some(avail =>
                         avail.includes(ing.toLowerCase().trim()) || ing.toLowerCase().trim().includes(avail)
                     );
-                    if (isAvailable) {
-                        li.classList.add('available');
-                    }
+                    if (isAvailable) li.classList.add('available');
                     ingredients.appendChild(li);
                 });
-                
+
                 card.appendChild(title);
                 card.appendChild(time);
                 card.appendChild(ingredients);
@@ -823,7 +885,9 @@
 
         function renderRecipes() {
             const available = new Set();
-            products.filter(p => p.status === 'active').forEach(p => available.add(p.name.toLowerCase().trim()));
+            products
+                .filter(p => p.status === 'active' && getStatus(p.expiryDate) !== 'red')
+                .forEach(p => available.add(p.name.toLowerCase().trim()));
 
             const matchedRecipes = recipes
                 .filter(recipe => !isRecipeExcluded(recipe.ingredients)) // 🆕 Фильтруем исключенные рецепты
@@ -853,7 +917,7 @@
             const productStillExists = products.some(p => {
                 const pName = p.name.toLowerCase().trim();
                 const target = currentRecipeProductName.toLowerCase().trim();
-                return pName === target || pName.includes(target) || target.includes(pName);
+                return p.status === 'active' && (pName === target || pName.includes(target) || target.includes(pName));
             });
             
             if (!productStillExists) {
@@ -862,7 +926,11 @@
             }
             
             const matchedRecipes = findRecipesByIngredient(currentRecipeProductName);
-            renderSpecificRecipes(matchedRecipes, `Рецепты с продуктом: "${currentRecipeProductName}"`);
+            renderSpecificRecipes(
+                matchedRecipes,
+                `Рецепты с продуктом: "${currentRecipeProductName}"`,
+                getEmptyReason(currentRecipeProductName)
+            );
         }
 
         // 🆕 Управление тегами исключений
